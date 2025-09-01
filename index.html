@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>순천시 병원 현황</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 1000px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        th, td {
+            padding: 1rem;
+            text-align: left;
+        }
+        th {
+            background-color: #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="p-6 md:p-10">
+
+    <div class="container mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">순천시 병원 현황</h1>
+            <p class="text-lg text-gray-600">제공된 데이터를 바탕으로 한 병원(의원, 한의원, 치과의원) 정보</p>
+        </header>
+
+        <!-- Visualization Section -->
+        <section class="card p-6 md:p-8 mb-10">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-6">병원 종류별 현황</h2>
+            <div class="flex flex-col lg:flex-row items-center justify-center space-y-8 lg:space-y-0 lg:space-x-12">
+                <div class="w-full lg:w-1/2 flex justify-center">
+                    <canvas id="hospitalTypeChart" class="max-w-md"></canvas>
+                </div>
+                <div id="chart-legend" class="w-full lg:w-1/2 flex flex-wrap justify-center lg:justify-start gap-4 text-sm font-medium">
+                    <!-- Legend will be dynamically created here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Hospital List Section -->
+        <section class="card p-6 md:p-8 mb-10">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">병원 목록</h2>
+
+            <!-- Search Bar -->
+            <div class="mb-4">
+                <input type="text" id="searchInput" placeholder="병원명, 주소 또는 종류를 검색하세요..." class="w-full p-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+            </div>
+
+            <!-- Table -->
+            <div class="table-container card rounded-lg p-0">
+                <table id="hospitalTable" class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-gray-200 text-gray-700 uppercase text-sm">
+                            <th class="rounded-tl-lg">구분</th>
+                            <th>의료기관명</th>
+                            <th>의료기관주소</th>
+                            <th class="rounded-tr-lg">의료기관전화번호</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hospitalTableBody" class="text-gray-600">
+                        <!-- Data rows will be dynamically inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- University Hospital Necessity Section -->
+        <section class="card p-6 md:p-8 text-center">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">순천에 대학병원이 필요한 이유</h2>
+            <p class="text-lg text-gray-600 leading-relaxed mb-4">
+                순천은 지속적으로 성장하고 있지만, 의료 인프라는 시민들의 기대에 부응하지 못하고 있습니다. 
+                현재 순천의 의료기관은 주로 의원급으로 이루어져 있어, 중증 질환이나 고난도 수술이 필요한 환자들은 광주나 수도권의 대형 병원으로 이동해야 하는 불편함을 겪고 있습니다.
+            </p>
+            <p class="text-lg text-gray-600 leading-relaxed mb-4">
+                지역에 대학병원이 설립되면 다음과 같은 이점을 기대할 수 있습니다.
+            </p>
+            <div class="bg-blue-50 p-6 rounded-xl flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-8">
+                <div class="flex-1">
+                    <h3 class="font-bold text-lg text-blue-700 mb-2">✅ 최첨단 의료 서비스 접근성 향상</h3>
+                    <p class="text-gray-600">
+                        대학병원의 첨단 시설과 전문 의료진을 통해 지역 내에서 신뢰성 높은 의료 서비스를 받을 수 있습니다.
+                    </p>
+                </div>
+                <div class="flex-1">
+                    <h3 class="font-bold text-lg text-blue-700 mb-2">✅ 지역 의료 인재 양성 및 확보</h3>
+                    <p class="text-gray-600">
+                        의료 교육 및 연구의 중심지로서 지역 보건 의료의 질적 성장을 견인하고, 우수한 의료 인력을 유치 및 양성하는 기반이 됩니다.
+                    </p>
+                </div>
+            </div>
+            <p class="text-lg font-bold text-blue-800 mt-6">
+                대학병원은 순천 시민의 건강과 안전을 지키는 필수적인 선택입니다.
+            </p>
+        </section>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Provided CSV data as a string
+            const csvData = `구분,의료기관명,의료기관주소(도로명),의료기관전화번호
+한의원,담뜰한의원,"전라남도 순천시 왕지로 36, 2층 203호 (왕지동)",061-762-7577
+한의원,하얀미한의원,"전라남도 순천시 왕지4길 9-12, 2층 (왕지동)",
+한의원,송인한의원,"전라남도 순천시 중앙로 75, 1층 (저전동)",061-753-2735
+한의원,홍대영한의원,"전라남도 순천시 중앙로 146-1, 1층 (매곡동)",061-751-1075
+한의원,지리산쌍계한의원,"전라남도 순천시 왕지2길 13-7, 2층 (왕지동)",061-721-0012
+한의원,아이누리한의원,"전라남도 순천시 해룡면 매안로 145, 2층 202호",061-723-0275
+한의원,산들한의원,"전라남도 순천시 삼산로 101, 2층 203호 (용당동, 주상복합)",061-753-3701
+한의원,웃장부부한의원,"전라남도 순천시 중앙로 138-1, 2층 (매곡동)",061-752-0940
+한의원,김병철한의원,"전라남도 순천시 남신월1길 66, 1층 (해룡면)",061-723-1175
+한의원,현대한의원,"전라남도 순천시 순광로 31, 102호 (해룡면)",061-725-7227
+한의원,제일한의원,"전라남도 순천시 역전길 86-1",061-744-1188
+한의원,순천정문한의원,"전라남도 순천시 해룡면 신대2길 3, 2층 201호",061-722-1175
+한의원,김정아한의원,"전라남도 순천시 해룡면 신대2길 5, 301호",061-723-1075
+한의원,조례동한의원,"전라남도 순천시 조례3길 61, 2층",061-727-7500
+한의원,강남한의원,"전라남도 순천시 순광로 321, 2층 (연향동)",061-725-7575
+한의원,동부한의원,"전라남도 순천시 순광로 349, 2층 (연향동)",061-721-0044
+한의원,연향한의원,"전라남도 순천시 비봉1길 10, 3층 (연향동)",061-723-9575
+한의원,보성당한의원,"전라남도 순천시 장명로 17, 2층 (장천동)",061-744-7772
+한의원,김정화한의원,전라남도 순천시 서문로 54 (옥천동),061-744-7935
+한의원,우리한의원,"전라남도 순천시 해룡면 신대2길 14, 2층",061-721-1055
+한의원,건강한의원,"전라남도 순천시 왕지2길 4-10, 2층 (왕지동)",061-723-0808
+한의원,명진한의원,"전라남도 순천시 해룡면 신대2길 12, 3층 301호",061-725-7588
+한의원,한마음한의원,"전라남도 순천시 연향번영길 145, 2층 (연향동)",061-724-1075
+한의원,태평양한의원,"전라남도 순천시 연향중앙상가길 15",061-723-9582
+한의원,고영석한의원,"전라남도 순천시 남신월1길 47, 2층 (해룡면)",061-725-3330
+한의원,순천한의원,"전라남도 순천시 왕궁길 12, 1층",061-721-2300
+한의원,순천대자인한의원,"전라남도 순천시 대석1길 17, 2층 (용당동)",061-754-0010
+한의원,조례동아이조아한의원,"전라남도 순천시 장명로 18, 2층",061-723-1076
+한의원,자연과함께하는한의원,"전라남도 순천시 중앙로 197, 2층 (행동)",061-754-3388
+한의원,조규상한의원,"전라남도 순천시 비봉2길 20, 2층 (연향동)",061-724-0050
+한의원,순천정담한의원,"전라남도 순천시 해룡면 매안2길 12, 102호",061-727-7501
+한의원,해룡한의원,"전라남도 순천시 해룡면 매안로 167-1, 1층",061-721-0019
+한의원,동신한의원,전라남도 순천시 도사동길 125-1 (도사동),061-746-7788
+한의원,조례동편안한한의원,"전라남도 순천시 남신월1길 35, 2층 (해룡면)",061-721-1175
+한의원,오승희한의원,전라남도 순천시 순천만길 23 (풍덕동),061-744-2308
+한의원,조인식한의원,"전라남도 순천시 해룡면 신대2길 25-1, 2층",061-727-2300
+한의원,서부한의원,전라남도 순천시 서문성길 14 (옥천동),061-744-8880
+한의원,유덕준한의원,"전라남도 순천시 중앙로 395, 2층 (가곡동)",061-751-6860
+한의원,늘푸른한의원,"전라남도 순천시 순천만길 515, 2층",061-742-1200
+한의원,김정철한의원,"전라남도 순천시 조례3길 56, 1층",061-725-7772
+한의원,순천하나한의원,"전라남도 순천시 백강로 115, 2층 (용당동)",061-752-1200
+한의원,하나한의원,"전라남도 순천시 해룡면 매안로 156, 1층",061-724-1078
+한의원,이재명한의원,"전라남도 순천시 순천만길 562, 1층",061-723-5575
+한의원,김성호한의원,전라남도 순천시 도사동길 167 (도사동),061-746-1372
+한의원,진료하는한의원,"전라남도 순천시 도사동길 132-1, 1층",061-744-4800
+한의원,바른몸한의원,"전라남도 순천시 조례못등길 14, 2층 (조례동)",061-721-7582
+한의원,김용한의원,"전라남도 순천시 기적의도서관길 103, 2층 (연향동)",061-726-7575
+한의원,한사랑한의원,"전라남도 순천시 역전길 74, 1층",061-742-3275
+한의원,자은한의원,"전라남도 순천시 해룡면 매안2길 19, 102호",061-727-1075
+한의원,순천바른한의원,"전라남도 순천시 해룡면 신대2길 25, 2층",061-725-7570
+한의원,생명한의원,전라남도 순천시 해룡면 향매2길 45 (신대리),061-725-7778
+한의원,순천자연한의원,"전라남도 순천시 해룡면 신대2길 11-1, 1층",061-721-1188
+한의원,순천정문한의원,"전라남도 순천시 해룡면 신대2길 3, 2층 201호",061-722-1175
+한의원,김정아한의원,"전라남도 순천시 해룡면 신대2길 5, 301호",061-723-1075
+한의원,조례동한의원,"전라남도 순천시 조례3길 61, 2층",061-727-7500
+의원,이앤김비뇨기과의원,"전라남도 순천시 봉화2길 27-22, 2층 (연향동)",061-725-1175
+의원,더본소아청소년과의원,"전라남도 순천시 충효로 149, 2층 201호 (덕암동)",061-743-1114
+의원,연향신경과의원,"전라남도 순천시 팔마2길 60, 2층 (연향동)",061-725-5007
+의원,성형외과의원,"전라남도 순천시 남신월1길 22, 3층 (해룡면)",061-725-1775
+의원,정우내과의원,"전라남도 순천시 우명길 22, 1층 (조례동)",061-722-6800
+의원,황소정형외과의원,"전라남도 순천시 기적의도서관길 67, 301호 (연향동)",061-725-7272
+의원,연향동정형외과의원,"전라남도 순천시 이수로 285-1, 203호 (조례동)",061-721-7222
+의원,연향서울내과의원,"전라남도 순천시 남신월1길 19, 2층 (해룡면)",061-725-8883
+의원,새미래소아청소년과의원,"전라남도 순천시 하대천길 11, 2층 (저전동)",061-754-5221
+의원,김성기성형외과의원,"전라남도 순천시 비봉1길 18, 2층 (연향동)",061-725-1075
+의원,새로운성형외과의원,"전라남도 순천시 봉화2길 17-5, 2층 (연향동)",061-725-5775
+의원,미래내과의원,"전라남도 순천시 덕암안길 85, 2층 (덕암동)",061-742-9900
+의원,해룡연합의원,"전라남도 순천시 해룡면 신대2길 4, 3층 301호",061-721-1050
+의원,이은진의원,"전라남도 순천시 왕궁길 5, 2층",061-725-5552
+의원,연세항외과의원,"전라남도 순천시 해룡면 신대2길 18, 2층",061-725-7582
+의원,장안과의원,"전라남도 순천시 해룡면 신대2길 23, 2층",061-724-5221
+의원,순천서울연합외과의원,"전라남도 순천시 백강로 115, 1층 (용당동)",061-751-2244
+의원,미래의원,"전라남도 순천시 순천만길 582 (풍덕동)",061-746-9900
+의원,연세소아과의원,"전라남도 순천시 조례못등길 20, 2층 (조례동)",061-722-6688
+의원,정석영피부비뇨기과의원,"전라남도 순천시 도산길 2, 2층 (조례동)",061-724-7778
+의원,삼성안과의원,"전라남도 순천시 해룡면 신대1길 10, 2층",061-724-5558
+의원,조례탑정형외과의원,"전라남도 순천시 조례못등길 14-1, 2층 (조례동)",061-725-8275
+의원,연향동열린이비인후과의원,"전라남도 순천시 봉화2길 34, 2층 (연향동)",061-721-7575
+의원,장사랑내과의원,"전라남도 순천시 해룡면 신대2길 12, 2층",061-725-7585
+의원,아이사랑소아청소년과의원,"전라남도 순천시 해룡면 신대2길 25-1, 1층",061-725-5004
+의원,연향동신경외과의원,"전라남도 순천시 연향번영길 145, 3층 (연향동)",061-724-7575
+의원,미래아름다운정형외과의원,"전라남도 순천시 해룡면 향매2길 40, 3층",061-725-7075
+의원,윤정형외과의원,"전라남도 순천시 남신월1길 22, 2층 (해룡면)",061-725-1725
+의원,시온산부인과의원,"전라남도 순천시 왕지2길 5, 3층",061-725-0060
+의원,하나이비인후과의원,"전라남도 순천시 순광로 31, 202호 (해룡면)",061-725-7590
+의원,정병렬내과의원,"전라남도 순천시 우명길 22, 2층 (조례동)",061-725-7785
+의원,연향동박용우정형외과의원,"전라남도 순천시 남신월1길 28, 2층 (해룡면)",061-721-1775
+의원,최형수소아청소년과의원,"전라남도 순천시 기적의도서관길 103, 1층 (연향동)",061-724-5175
+의원,순천고운피부과의원,"전라남도 순천시 남신월1길 19, 3층 (해룡면)",061-725-8822
+의원,연향동우리아이소아청소년과의원,"전라남도 순천시 해룡면 매안2길 19, 2층 201호",061-727-8022
+의원,정희진비뇨기과의원,"전라남도 순천시 해룡면 매안로 167-1, 2층",061-721-9988
+의원,장안과의원,"전라남도 순천시 해룡면 신대2길 23, 2층",061-724-5221
+의원,순천서울연합외과의원,"전라남도 순천시 백강로 115, 1층 (용당동)",061-751-2244
+의원,미래의원,"전라남도 순천시 순천만길 582 (풍덕동)",061-746-9900
+의원,연세소아과의원,"전라남도 순천시 조례못등길 20, 2층 (조례동)",061-722-6688
+치과의원,하나치과의원,"전라남도 순천시 봉화2길 34, 1층 (연향동)",061-721-7745
+치과의원,뉴욕치과의원,"전라남도 순천시 구암길 2 (연향동)",061-744-2875
+치과의원,이사랑치과의원,"전라남도 순천시 해룡면 장선배기길 272, 부영6차가동 2층 3,4호",061-725-2804
+치과의원,프롬치과의원,"전라남도 순천시 왕궁길 47, 2층 (조례동)",061-725-2775
+치과의원,순천수치과의원,"전라남도 순천시 중앙로 353, 2층 (가곡동)",061-752-6511
+치과의원,박석환치과의원,"전라남도 순천시 해룡면 장선배기길 284, 청솔@상가동 201호",061-725-2882
+치과의원,라임치과의원,"전라남도 순천시 이수로 321, 4층 (조례동)",061-721-2804
+치과의원,스마일치과의원,"전라남도 순천시 해룡면 기적의도서관길 90, 2층 212호 (부영3차아파트)",061-724-2828
+치과의원,누가치과의원,"전라남도 순천시 중앙로 74 (장천동)",061-742-2875
+치과의원,오딧세이치과의원,"전라남도 순천시 순광로 31, 203호 (해룡면)",061-725-7287
+치과의원,순천이안치과의원,"전라남도 순천시 해룡면 신대2길 23, 1층",061-724-2875
+치과의원,바른이치과의원,"전라남도 순천시 백강로 115, 3층 (용당동)",061-751-2828
+치과의원,보스턴치과의원,"전라남도 순천시 해룡면 신대2길 12, 4층",061-725-2828
+치과의원,순천다인치과의원,"전라남도 순천시 해룡면 신대1길 10, 3층",061-724-2822
+치과의원,조례김&박치과의원,"전라남도 순천시 조례못등길 14-1, 3층 (조례동)",061-722-2875
+치과의원,김진식치과의원,"전라남도 순천시 조례못등길 20, 1층 (조례동)",061-722-7777
+치과의원,장사랑치과의원,"전라남도 순천시 해룡면 신대2길 12, 1층",061-725-7585
+치과의원,김영광치과의원,"전라남도 순천시 남신월1길 22, 1층 (해룡면)",061-725-2888
+치과의원,황소치과의원,"전라남도 순천시 해룡면 향매2길 40, 2층",061-725-7272
+치과의원,미소치과의원,"전라남도 순천시 남신월1길 28, 1층 (해룡면)",061-721-2875
+치과의원,더본치과의원,"전라남도 순천시 해룡면 매안로 167-1, 3층",061-721-2828
+치과의원,장사랑치과의원,"전라남도 순천시 해룡면 신대2길 12, 1층",061-725-7585
+치과의원,김영광치과의원,"전라남도 순천시 남신월1길 22, 1층 (해룡면)",061-725-2888
+치과의원,황소치과의원,"전라남도 순천시 해룡면 향매2길 40, 2층",061-725-7272
+치과의원,미소치과의원,"전라남도 순천시 남신월1길 28, 1층 (해룡면)",061-721-2875
+치과의원,더본치과의원,"전라남도 순천시 해룡면 매안로 167-1, 3층",061-721-2828`;
+
+            function parseCsv(csv) {
+                const lines = csv.trim().split('\n');
+                const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+                const data = [];
+                for (let i = 1; i < lines.length; i++) {
+                    // This is a simple parser that handles quoted commas
+                    const values = lines[i].match(/(?:\"[^\"]*\"|[^,])+/g).map(v => v.trim().replace(/"/g, ''));
+                    if (values.length === headers.length) {
+                        const row = {};
+                        headers.forEach((header, index) => {
+                            row[header] = values[index];
+                        });
+                        data.push(row);
+                    }
+                }
+                return data;
+            }
+
+            const hospitalData = parseCsv(csvData);
+
+            // 1. Process data for the chart
+            const hospitalTypes = {};
+            hospitalData.forEach(item => {
+                const type = item['구분'];
+                hospitalTypes[type] = (hospitalTypes[type] || 0) + 1;
+            });
+
+            const labels = Object.keys(hospitalTypes);
+            const counts = Object.values(hospitalTypes);
+            
+            // Custom colors for the chart
+            const colors = ['#60a5fa', '#f87171', '#fbbf24']; // Blue, Red, Yellow
+
+            // 2. Create the Pie Chart
+            const ctx = document.getElementById('hospitalTypeChart').getContext('2d');
+            const hospitalChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: colors,
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false, // We'll create a custom legend
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value}개 (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 3. Create a custom legend
+            const legendContainer = document.getElementById('chart-legend');
+            labels.forEach((label, index) => {
+                const legendItem = document.createElement('div');
+                legendItem.className = 'flex items-center space-x-2 p-2 rounded-lg cursor-pointer hover:bg-gray-100 transition';
+                legendItem.innerHTML = `
+                    <span class="w-4 h-4 rounded-full" style="background-color: ${colors[index]}"></span>
+                    <span>${label} (${counts[index]}개)</span>
+                `;
+                legendItem.addEventListener('click', () => {
+                    const meta = hospitalChart.getDatasetMeta(0);
+                    meta.data[index].hidden = !meta.data[index].hidden;
+                    hospitalChart.update();
+                });
+                legendContainer.appendChild(legendItem);
+            });
+
+            // 4. Populate the table with data
+            const tableBody = document.getElementById('hospitalTableBody');
+
+            function renderTable(dataToRender) {
+                tableBody.innerHTML = ''; // Clear existing rows
+                dataToRender.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b last:border-b-0 hover:bg-gray-50 transition duration-150';
+                    row.innerHTML = `
+                        <td class="p-4">${item['구분']}</td>
+                        <td class="p-4">${item['의료기관명']}</td>
+                        <td class="p-4">${item['의료기관주소(도로명)']}</td>
+                        <td class="p-4">${item['의료기관전화번호'] || '정보 없음'}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+
+            renderTable(hospitalData);
+
+            // 5. Implement search functionality
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase().trim();
+                const filteredData = hospitalData.filter(item =>
+                    item['구분'].toLowerCase().includes(searchTerm) ||
+                    item['의료기관명'].toLowerCase().includes(searchTerm) ||
+                    item['의료기관주소(도로명)'].toLowerCase().includes(searchTerm) ||
+                    (item['의료기관전화번호'] || '').includes(searchTerm)
+                );
+                renderTable(filteredData);
+            });
+        });
+    </script>
+</body>
+</html>
